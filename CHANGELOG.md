@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 (2026-12-05)
+
+- A run with an empty file input shows "This model needs a file" again, now with the name of the input. Since its release of 2026-12-05, Wiro AI answers it as `Request files [<input>] required`, which the node did not recognize, so the raw text showed instead. The old answer is still read.
+- `npm test` also runs the node's request code against both answers.
+
 ## 1.0.4 (2026-11-28)
 
 - The node reads the file limit of a file input from `maxinputlength`, its name in the Wiro AI catalog after the catalog's rename, so inputs that take several files keep "(Comma-Separated)" in their name. The old, misspelled name is no longer read. Needs the Wiro AI release that renames the field.
