@@ -123,6 +123,21 @@ const API_MESSAGES: Record<string, { message: string; description: string }> = {
 	},
 };
 
+// Wiro names the file input left empty: "Request files [inputImage] required". Before the Wiro AI
+// release of 2026-12-05 it answered the bare key above, request-files-required, so both are read.
+const FILES_REQUIRED = /^Request files \[([^\]]+)\] required$/;
+
+function apiMessage(text: string): { message: string; description: string } | undefined {
+	const files = FILES_REQUIRED.exec(text);
+	if (files) {
+		return {
+			message: 'This model needs a file',
+			description: `Fill the model's file input ${files[1]} with a public URL, then run the node again.`,
+		};
+	}
+	return API_MESSAGES[text];
+}
+
 function readableCode(code: string): string {
 	const text = code.replace(/[-_]+/g, ' ').trim();
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Wiro did not accept the request';
@@ -150,7 +165,7 @@ export async function wiroRequest(
 	if (response?.result === false) {
 		const errors = (response.errors as Array<{ message?: string }> | undefined) ?? [];
 		const code = String(errors[0]?.message ?? '');
-		const known = API_MESSAGES[code];
+		const known = apiMessage(code);
 		throw new NodeApiError(this.getNode(), response as JsonObject, {
 			itemIndex,
 			message: known?.message ?? readableCode(code),
