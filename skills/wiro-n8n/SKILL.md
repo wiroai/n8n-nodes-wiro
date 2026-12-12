@@ -80,7 +80,7 @@ Run a new model once and look at its output before you map fields downstream.
 ## Workflow sketch: prompt to image
 
 1. **Trigger:** a Manual Trigger while testing; later a Schedule Trigger, Form Trigger or Webhook.
-2. **Wiro AI node, Model > Run:** model `openai/gpt-5-mini`, input **Prompt** asking for one image prompt. Its reply is in `text`.
+2. **Wiro AI node, Model > Run:** model `openai/gpt-6-1-terra`, input **Prompt** asking for one image prompt. Its reply is in `text`.
 3. **Wiro AI node, Model > Run:** model `pruna/p-image`, input **Prompt** mapped to `{{ $json.text }}`, **Aspect Ratio** `16:9`. Tell the user the expected cost before the first run.
 4. **Next step:** `{{ $json.url }}` is the image link. Post it with a Slack or email node, or fetch the file with an HTTP Request node (response format File) and upload it to storage.
 
