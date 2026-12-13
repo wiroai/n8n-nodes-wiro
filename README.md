@@ -34,7 +34,7 @@ The node and its actions in the n8n node panel:
 
 A workflow where three Wiro AI nodes write a prompt, create the image and upscale it:
 
-![An n8n workflow with Wiro AI nodes running openai/gpt-5-mini, pruna/p-image and wiro/image-restoration, all run successfully](https://raw.githubusercontent.com/wiroai/n8n-nodes-wiro/main/.github/assets/screenshots/n8n-workflow.png)
+![An n8n workflow where three Wiro AI nodes run an LLM, pruna/p-image and wiro/image-restoration, all run successfully](https://raw.githubusercontent.com/wiroai/n8n-nodes-wiro/main/.github/assets/screenshots/n8n-workflow.png)
 
 The image step: the prompt from the step before, the model's inputs and the output with the image URL:
 
@@ -128,7 +128,7 @@ Copy this JSON and paste it into an n8n workflow. Then select your Wiro AI API c
       "parameters": {
         "resource": "model",
         "operation": "run",
-        "model": { "__rl": true, "mode": "id", "value": "openai/gpt-5-mini" },
+        "model": { "__rl": true, "mode": "id", "value": "openai/gpt-6-1-terra" },
         "inputs": {
           "mappingMode": "defineBelow",
           "value": { "prompt": "Write one image prompt for a product photo of a ceramic coffee mug. Reply with the prompt only." },

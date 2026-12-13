@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6 (2026-12-12)
+
+- README and the `wiro-n8n` skill: the prompt-to-image example writes its prompt with `openai/gpt-6-1-terra`. It used `openai/gpt-5-mini`, which OpenAI shut down on 2026-12-11. The node itself is the same as in 1.0.5.
+
 ## 1.0.5 (2026-12-05)
 
 - A run with an empty file input shows "This model needs a file" again, now with the name of the input. Since its release of 2026-12-05, Wiro AI answers it as `Request files [<input>] required`, which the node did not recognize, so the raw text showed instead. The old answer is still read.
