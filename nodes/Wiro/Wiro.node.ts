@@ -205,6 +205,7 @@ export class Wiro implements INodeType {
 				displayName: 'Wait for Completion',
 				name: 'waitForCompletion',
 				type: 'boolean',
+				required: true,
 				default: true,
 				description:
 					'Whether to wait for the task to finish and return its outputs. Turn it off to get the task ID at once and read the task later with Task > Get or Task > Wait.',
@@ -233,6 +234,7 @@ export class Wiro implements INodeType {
 				displayName: 'Max Wait Time (Minutes)',
 				name: 'maxWaitMinutes',
 				type: 'number',
+				required: true,
 				typeOptions: {
 					minValue: 1,
 					maxValue: 120,
@@ -251,6 +253,7 @@ export class Wiro implements INodeType {
 				displayName: 'Max Wait Time (Minutes)',
 				name: 'maxWaitMinutes',
 				type: 'number',
+				required: true,
 				typeOptions: {
 					minValue: 1,
 					maxValue: 120,

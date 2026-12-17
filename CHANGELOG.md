@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7 (2026-12-17)
+
+- "Wait for Completion" and "Max Wait Time (Minutes)" are marked as required, as n8n's community node linter asks for fields outside an options collection. Both keep their place and their defaults (on, 20 minutes), so saved workflows run as before.
+
 ## 1.0.6 (2026-12-12)
 
 - README and the `wiro-n8n` skill: the prompt-to-image example writes its prompt with `openai/gpt-6-1-terra`. It used `openai/gpt-5-mini`, which OpenAI shut down on 2026-12-11. The node itself is the same as in 1.0.5.
