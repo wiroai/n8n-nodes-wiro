@@ -1,6 +1,6 @@
 {
 	"name": "@wiro-ai/n8n-nodes-wiro",
-	"version": "1.0.7",
+	"version": "1.1.0",
 	"description": "Run 1,000+ Wiro AI models for video, images, audio, text and 3D in n8n, from one node.",
 	"license": "MIT",
 	"homepage": "https://wiro.ai",
@@ -45,14 +45,15 @@
 		"n8nNodesApiVersion": 1,
 		"strict": true,
 		"credentials": [
-			"dist/credentials/WiroAiApi.credentials.js"
+			"dist/credentials/WiroAiApi.credentials.js",
+			"dist/credentials/WiroAiOAuth2Api.credentials.js"
 		],
 		"nodes": [
 			"dist/nodes/Wiro/Wiro.node.js"
 		]
 	},
 	"devDependencies": {
-		"@n8n/node-cli": "^0.56.3",
+		"@n8n/node-cli": "^1.6.5",
 		"eslint": "9.32.0",
 		"prettier": "3.6.2",
 		"release-it": "^21.1.0",

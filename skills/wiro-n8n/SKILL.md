@@ -42,6 +42,8 @@ Requirements: n8n 1.85.0 or later.
 
 With a secret, the node signs every request with HMAC-SHA256, so the secret itself is not sent. n8n tests the key when the credential is saved. See https://wiro.ai/docs/authentication.
 
+On n8n Cloud, and in n8n at localhost, the node can also sign in with a Wiro account instead of a key: in the node's **Credential** field choose **Create new credential**, pick **OAuth2** in the menu at the top right of the credential window and click **Connect**. The user signs in on wiro.ai and picks the project, which needs a key with Run or Full access; on n8n Cloud, also no IP allowlist. Self-hosted n8n at any other address uses the API key. In workflow JSON the node then carries `"authentication": "oAuth2"` and the credential `wiroAiOAuth2Api`; without the field it uses `wiroAiApi`.
+
 Keys stay in the n8n credential:
 
 - The user types the key and secret into the credential form. Never ask for them in chat.

@@ -58,11 +58,25 @@ npm install @wiro-ai/n8n-nodes-wiro
 
 ## Credentials
 
+The node signs in to Wiro AI with an **API Key**, the default, or with **OAuth2**: pick one in the menu at the top right of the credential window. Workflows built with an earlier version keep their API key.
+
+### API Key (any n8n)
+
 1. Sign up at [wiro.ai](https://wiro.ai) and create a project at [wiro.ai/panel/project/new](https://wiro.ai/panel/project/new).
 2. In n8n, go to **Credentials > Add new > Wiro AI API**.
 3. Enter the project's **API Key**. If the project uses signature authentication, also enter its **API Secret**: the node then signs every request with HMAC-SHA256, so the secret itself is never sent.
 
-Runs are billed to the wallet of the project's workspace. See [Authentication](https://wiro.ai/docs/authentication) in the Wiro docs.
+### OAuth2 (n8n Cloud, or n8n at localhost)
+
+1. In the Wiro AI node, open **Credential** and choose **Create new credential**.
+2. In the menu at the top right of the credential window, pick **OAuth2**.
+3. Click **Connect**, sign in to Wiro AI, pick the project the node runs models in and how long it stays connected, then click **Allow**. There is no key to copy.
+
+Pick a project whose API key has Run or Full access. On n8n Cloud, pick one open to all IP addresses: n8n Cloud calls Wiro AI from its own servers. The connection lasts 90 days unless you pick another time (7 days to unlimited), and n8n renews its access on its own until then. Change it or disconnect it under **Projects > Connected Apps** on wiro.ai.
+
+Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's **OAuth Redirect URL** starts with `http://localhost` or `http://127.0.0.1`. Self-hosted n8n at any other address uses the API key.
+
+Runs are billed to the wallet of the project's workspace. See [Authentication](https://wiro.ai/docs/authentication) and [n8n Wiro Integration](https://wiro.ai/docs/n8n-wiro-integration) in the Wiro docs.
 
 ---
 

@@ -40,13 +40,60 @@ export class Wiro implements INodeType {
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
+		// A Wiro project's API key, or a sign-in with a Wiro account (n8n Cloud, or n8n at localhost).
+		// Saved workflows have no Authentication field and keep the API key.
 		credentials: [
 			{
 				name: 'wiroAiApi',
 				required: true,
+				displayOptions: {
+					show: {
+						authentication: ['apiKey'],
+					},
+				},
+			},
+			{
+				name: 'wiroAiOAuth2Api',
+				required: true,
+				displayOptions: {
+					show: {
+						authentication: ['oAuth2'],
+					},
+				},
 			},
 		],
 		properties: [
+			{
+				displayName: 'Authentication',
+				name: 'authentication',
+				type: 'options',
+				options: [
+					{
+						name: 'API Key',
+						value: 'apiKey',
+						description: "Your Wiro project's API key, and its secret for a project with signature authentication",
+					},
+					{
+						name: 'OAuth2',
+						value: 'oAuth2',
+						description: 'Sign in with your Wiro account and pick a project, on n8n Cloud or in n8n at localhost',
+					},
+				],
+				default: 'apiKey',
+			},
+			{
+				displayName:
+					"On self-hosted n8n, sign-in with Wiro works only at localhost: the credential's OAuth Redirect URL must start with http://localhost or http://127.0.0.1. Otherwise, use API Key.",
+				name: 'oAuth2Notice',
+				type: 'notice',
+				default: '',
+				displayOptions: {
+					show: {
+						authentication: ['oAuth2'],
+					},
+					showOnDeployment: 'hosted',
+				},
+			},
 			{
 				displayName: 'Resource',
 				name: 'resource',
