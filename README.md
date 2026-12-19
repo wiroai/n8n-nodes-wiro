@@ -74,7 +74,7 @@ The node signs in to Wiro AI with an **API Key**, the default, or with **OAuth2*
 
 Pick a project whose API key has Run or Full access. On n8n Cloud, pick one open to all IP addresses: n8n Cloud calls Wiro AI from its own servers. The connection lasts 90 days unless you pick another time (7 days to unlimited), and n8n renews its access on its own until then. Change it or disconnect it under **Projects > Connected Apps** on wiro.ai.
 
-Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's **OAuth Redirect URL** starts with `http://localhost` or `http://127.0.0.1`. Self-hosted n8n at any other address uses the API key.
+Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's **OAuth Redirect URL** starts with `http://localhost` or `http://127.0.0.1`. Self-hosted n8n at any other address uses the API key. Sign-in with Wiro needs version 1.1.0 of the node or later, and n8n Cloud installs the latest version that n8n has verified.
 
 Runs are billed to the wallet of the project's workspace. See [Authentication](https://wiro.ai/docs/authentication) and [n8n Wiro Integration](https://wiro.ai/docs/n8n-wiro-integration) in the Wiro docs.
 
