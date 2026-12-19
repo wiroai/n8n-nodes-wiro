@@ -24,6 +24,9 @@
 		"credentialDocumentation": [
 			{
 				"url": "https://wiro.ai/docs/authentication"
+			},
+			{
+				"url": "https://wiro.ai/docs/n8n-wiro-integration"
 			}
 		]
 	}

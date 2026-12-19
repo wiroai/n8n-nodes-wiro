@@ -2,6 +2,7 @@ import type {
 	FieldType,
 	IDataObject,
 	IExecuteFunctions,
+	IHttpRequestOptions,
 	ILoadOptionsFunctions,
 	INodePropertyOptions,
 	JsonObject,
@@ -10,6 +11,12 @@ import type {
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
 const API_BASE = 'https://api.wiro.ai/v1';
+
+/**
+ * This package's version. A signed-in request names it to Wiro AI as wiro-n8n/node/<version>;
+ * test/oauth2-sign-in.test.mjs checks that it matches package.json.
+ */
+export const NODE_VERSION = '1.1.0';
 
 type WiroContext = IExecuteFunctions | ILoadOptionsFunctions;
 
@@ -143,6 +150,20 @@ function readableCode(code: string): string {
 	return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Wiro did not accept the request';
 }
 
+/**
+ * The credential the node calls Wiro with: a project's API key (wiroAiApi), or a sign-in with a
+ * Wiro account (wiroAiOAuth2Api: n8n Cloud, or n8n at localhost). A run reads the field for its
+ * first item; a model
+ * list or a model's inputs read it without an item.
+ */
+export function credentialTypeOf(this: WiroContext): 'wiroAiApi' | 'wiroAiOAuth2Api' {
+	const authentication =
+		'getInputData' in this
+			? this.getNodeParameter('authentication', 0, 'apiKey')
+			: this.getNodeParameter('authentication', 'apiKey');
+	return authentication === 'oAuth2' ? 'wiroAiOAuth2Api' : 'wiroAiApi';
+}
+
 /** A POST to the Wiro API. Wiro answers some refusals with HTTP 200 and `result: false`. */
 export async function wiroRequest(
 	this: WiroContext,
@@ -150,14 +171,23 @@ export async function wiroRequest(
 	body: IDataObject,
 	itemIndex?: number,
 ): Promise<IDataObject> {
+	const credentialType = credentialTypeOf.call(this);
+	const options: IHttpRequestOptions = {
+		method: 'POST',
+		url: `${API_BASE}${path}`,
+		body,
+		json: true,
+	};
+	if (credentialType === 'wiroAiOAuth2Api') {
+		options.headers = { 'x-wiro-client': `wiro-n8n/node/${NODE_VERSION}` };
+	}
 	let response: IDataObject;
 	try {
-		response = (await this.helpers.httpRequestWithAuthentication.call(this, 'wiroAiApi', {
-			method: 'POST',
-			url: `${API_BASE}${path}`,
-			body,
-			json: true,
-		})) as IDataObject;
+		response = (await this.helpers.httpRequestWithAuthentication.call(
+			this,
+			credentialType,
+			options,
+		)) as IDataObject;
 	} catch (error) {
 		throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
 	}

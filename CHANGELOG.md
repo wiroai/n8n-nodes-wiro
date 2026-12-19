@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 (2026-12-19)
+
+- **Sign in with Wiro on n8n Cloud and in n8n at localhost.** The node takes a second credential, **Wiro AI OAuth2 API**: in the credential window, pick **OAuth2** instead of **API Key** and click **Connect**. It signs in to Wiro AI's own REST API (`https://api.wiro.ai/v1/Apps/OAuth`) with PKCE: the person signs in on wiro.ai, picks a project and how long it stays connected, and copies no key. The node calls the same four endpoints either way. API Key stays the default, so saved workflows keep their key. Self-hosted n8n at any other address keeps the API key, and the node and the credential say so there.
+- Built and linted with `@n8n/node-cli` 1.6.5.
+
 ## 1.0.7 (2026-12-17)
 
 - "Wait for Completion" and "Max Wait Time (Minutes)" are marked as required, as n8n's community node linter asks for fields outside an options collection. Both keep their place and their defaults (on, 20 minutes), so saved workflows run as before.

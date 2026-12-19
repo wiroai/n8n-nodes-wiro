@@ -28,6 +28,8 @@ const { wiroRequest } = loadGenericFunctions();
 function contextAnswering(answer) {
 	return {
 		getNode: () => ({ id: 'wiro', name: 'Wiro AI', type: 'wiroAi', typeVersion: 1, position: [0, 0], parameters: {} }),
+		getInputData: () => [{ json: {} }],
+		getNodeParameter: (name, itemIndex, fallback) => fallback,
 		helpers: { httpRequestWithAuthentication: async () => answer },
 	};
 }
