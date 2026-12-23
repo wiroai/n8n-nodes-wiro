@@ -219,14 +219,16 @@ export function splitModel(this: WiroContext, model: string, itemIndex?: number)
 	return [match[1], match[2]];
 }
 
-/** The inputs a model takes, from Tool/Detail. */
-export async function getModelParameters(
+/** The inputs a model takes and whether it has a discount for this account, from Tool/Detail. */
+export async function getModel(
 	this: WiroContext,
 	model: string,
 	itemIndex?: number,
-): Promise<ModelParameter[]> {
+	timeout?: number,
+): Promise<{ parameters: ModelParameter[]; discounted: boolean }> {
 	const [owner, project] = splitModel.call(this, model, itemIndex);
-	const response = await wiroRequest.call(this, '/Tool/Detail', { slugowner: owner, slugproject: project }, itemIndex);
+	const slug = { slugowner: owner, slugproject: project };
+	const response = await wiroRequest.call(this, '/Tool/Detail', slug, itemIndex, timeout);
 	const tool = ((response.tool as IDataObject[] | undefined) ?? [])[0];
 	const groups = ((tool?.parameters as Array<{ items?: ModelParameter[] }> | undefined) ?? []);
 	const seen = new Set<string>();
@@ -238,7 +240,7 @@ export async function getModelParameters(
 			parameters.push(item);
 		}
 	}
-	return parameters;
+	return { parameters, discounted: Number(tool?.discount) > 0 };
 }
 
 function titleCase(text: string): string {
@@ -488,18 +490,31 @@ const CHARGE_READS = 5;
 const CHARGE_READ_DELAY_MS = 1_000;
 const CHARGE_READ_TIMEOUT_MS = 3_000;
 
+/** Whether the task's model has a discount for this account. A model that cannot be read may have one. */
+async function hasDiscount(this: IExecuteFunctions, task: IDataObject, itemIndex: number): Promise<boolean> {
+	try {
+		const model = `${task.modelslugowner}/${task.modelslugproject}`;
+		return (await getModel.call(this, model, itemIndex, CHARGE_READ_TIMEOUT_MS)).discounted;
+	} catch {
+		return true;
+	}
+}
+
 /**
  * The task with what the wallet paid. Wiro writes the charge a moment after a run ends, so a completed
- * task whose charge is still null is read again. A read that fails never costs the result: the task comes
- * back as it was, and its list price is what the node can show.
+ * task whose charge is still null is read again. Without a discount the charge is the list price, so
+ * nothing waits for it; `discounted` is looked up when left out. A read that fails never costs the result:
+ * the task comes back as it was, and its list price is what the node can show.
  */
 export async function withCharge(
 	this: IExecuteFunctions,
 	task: IDataObject,
 	reference: { taskid?: string; tasktoken?: string },
 	itemIndex: number,
+	discounted?: boolean,
 ): Promise<IDataObject> {
 	if (taskStatus(task) !== 'completed' || task.chargedcost !== null) return task;
+	if (!(discounted ?? (await hasDiscount.call(this, task, itemIndex)))) return task;
 	for (let read = 0; read < CHARGE_READS; read++) {
 		await sleep(CHARGE_READ_DELAY_MS);
 		try {

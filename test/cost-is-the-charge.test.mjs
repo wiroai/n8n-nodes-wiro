@@ -52,8 +52,11 @@ const RUN = { resource: 'model', operation: 'run', model: 'wiro/minimax-h3-turbo
 const GET = { resource: 'task', operation: 'get', taskId: '5986221' };
 const WAIT = { resource: 'task', operation: 'wait', taskId: '5986221' };
 
-/** Runs the node once. Task/Detail plays back `reads` in order, and the last one repeats; an Error is thrown. */
-async function execute(parameters, reads) {
+/**
+ * Runs the node once on a model with this discount. Task/Detail plays back `reads` in order, and the last
+ * one repeats; an Error is thrown.
+ */
+async function execute(parameters, reads, discount = 60) {
 	slept = [];
 	const requests = [];
 	let read = 0;
@@ -64,7 +67,10 @@ async function execute(parameters, reads) {
 		continueOnFail: () => false,
 		helpers: {
 			httpRequestWithAuthentication: async (credentialType, options) => {
-				if (options.url.endsWith('/Tool/Detail')) return { result: true, tool: [{ parameters: [] }] };
+				if (options.url.endsWith('/Tool/Detail')) {
+					if (discount instanceof Error) throw discount;
+					return { result: true, tool: [{ parameters: [], discount }] };
+				}
 				if (options.url.includes('/Run/')) return { result: true, taskid: '5986221', socketaccesstoken: 'token' };
 				requests.push(options);
 				const answer = reads[Math.min(read++, reads.length - 1)];
@@ -102,7 +108,19 @@ for (const [name, parameters, reference] of [
 			],
 		);
 	});
+
+	test(`${name}: without a discount nothing waits for the charge, which is the list price`, async () => {
+		const { json, requests, slept } = await execute(parameters, [task()], null);
+		assert.equal(json.costUsd, 0.15);
+		assert.equal(requests.length, 1);
+		assert.deepEqual(slept, []);
+	});
 }
+
+test('a model that cannot be read may have a discount', async () => {
+	const { json } = await execute(GET, [task(), task({ chargedcost: '0.06' })], new Error('timeout of 3000ms exceeded'));
+	assert.equal(json.costUsd, 0.06);
+});
 
 test('a free run costs 0', async () => {
 	const { json, requests } = await execute(RUN, [task({ chargedcost: '0' })]);
