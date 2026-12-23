@@ -92,7 +92,8 @@ export class Wiro implements INodeType {
 					show: {
 						authentication: ['oAuth2'],
 					},
-					showOnDeployment: 'hosted',
+					// Not showOnDeployment: with it, n8n before 2.32.0 starts no run of this node.
+					hideOnCloud: true,
 				},
 			},
 			{

@@ -31,6 +31,7 @@ function load(file, cache = new Map()) {
 
 const { NODE_VERSION, credentialTypeOf, wiroRequest } = load(join(root, 'nodes/Wiro/GenericFunctions.ts'));
 const { Wiro } = load(join(root, 'nodes/Wiro/Wiro.node.ts'));
+const { WiroAiApi } = load(join(root, 'credentials/WiroAiApi.credentials.ts'));
 const { WiroAiOAuth2Api } = load(join(root, 'credentials/WiroAiOAuth2Api.credentials.ts'));
 
 const node = { id: 'wiro', name: 'Wiro AI', type: 'wiroAi', typeVersion: 1, position: [0, 0], parameters: {} };
@@ -132,7 +133,7 @@ test('the node offers both credentials, one at a time, with the API key by defau
 	// Self-hosted n8n gets a note that the sign-in works there only at localhost; n8n Cloud does not.
 	const notice = description.properties.find((property) => property.name === 'oAuth2Notice');
 	assert.equal(notice.type, 'notice');
-	assert.deepEqual(notice.displayOptions, { show: { authentication: ['oAuth2'] }, showOnDeployment: 'hosted' });
+	assert.deepEqual(notice.displayOptions, { show: { authentication: ['oAuth2'] }, hideOnCloud: true });
 });
 
 test("the OAuth2 credential signs in at Wiro AI's own door with PKCE and no secret", () => {
@@ -153,8 +154,21 @@ test("the OAuth2 credential signs in at Wiro AI's own door with PKCE and no secr
 	// Every field but the self-hosted note is fixed: the person only signs in.
 	assert.deepEqual(
 		credential.properties.filter((p) => p.type !== 'hidden').map((p) => [p.name, p.type, p.displayOptions]),
-		[['notice', 'notice', { showOnDeployment: 'hosted' }]],
+		[['notice', 'notice', { hideOnCloud: true }]],
 	);
+});
+
+test('n8n before 2.32.0 can order the fields', () => {
+	// It reads every value in displayOptions as a rule and waits for the fields that the rule's keys name.
+	// A text value such as showOnDeployment: 'hosted' names the fields 0 to 5, so no run of the node starts.
+	for (const properties of [new Wiro().description.properties, new WiroAiApi().properties, new WiroAiOAuth2Api().properties]) {
+		const names = new Set(properties.map((property) => property.name));
+		for (const { name, displayOptions = {} } of properties) {
+			for (const field of Object.values(displayOptions).flatMap((rule) => Object.keys(rule))) {
+				assert.ok(names.has(field), `"${name}" waits for a field named "${field}"`);
+			}
+		}
+	}
 });
 
 test('package.json registers both credentials', () => {

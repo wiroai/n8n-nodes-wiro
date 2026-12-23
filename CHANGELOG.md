@@ -2,6 +2,7 @@
 
 ## 1.1.1 (2026-12-23)
 
+- **The node runs again on n8n versions before 2.32.0.** With 1.1.0 every run there stopped with "Could not resolve parameter dependencies", with an API key too. The note about sign-in on self-hosted n8n used a display option that those versions do not know.
 - `costUsd` is what the wallet paid, with any discount taken off. It used to be the list price: a `wiro/minimax-h3-turbo` run that charged $0.06 showed 0.15. A free run shows 0.
 - Wiro writes the charge a moment after a run ends, so **Model > Run**, **Task > Wait** and **Task > Get** can take a second or two longer on a task that has just completed, when its model has a discount for your account. If the charge is still not known after five more reads, `costUsd` is the list price.
 - **Task > Get** shows 0 for a failed or cancelled task, which costs nothing. It showed the list price.
