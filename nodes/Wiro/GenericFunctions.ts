@@ -16,7 +16,7 @@ const API_BASE = 'https://api.wiro.ai/v1';
  * This package's version. A signed-in request names it to Wiro AI as wiro-n8n/node/<version>;
  * test/oauth2-sign-in.test.mjs checks that it matches package.json.
  */
-export const NODE_VERSION = '1.1.0';
+export const NODE_VERSION = '1.1.1';
 
 type WiroContext = IExecuteFunctions | ILoadOptionsFunctions;
 
@@ -170,6 +170,7 @@ export async function wiroRequest(
 	path: string,
 	body: IDataObject,
 	itemIndex?: number,
+	timeout?: number,
 ): Promise<IDataObject> {
 	const credentialType = credentialTypeOf.call(this);
 	const options: IHttpRequestOptions = {
@@ -178,6 +179,7 @@ export async function wiroRequest(
 		body,
 		json: true,
 	};
+	if (timeout !== undefined) options.timeout = timeout;
 	if (credentialType === 'wiroAiOAuth2Api') {
 		options.headers = { 'x-wiro-client': `wiro-n8n/node/${NODE_VERSION}` };
 	}
@@ -407,6 +409,17 @@ export function taskStatus(task: IDataObject): TaskStatus {
 	return 'running';
 }
 
+/**
+ * What the task cost, in US dollars: what the wallet paid, or the list price when a completed task's
+ * charge is not known yet. A failed or cancelled task cost nothing, and one that has not ended has no cost.
+ */
+function taskCostUsd(task: IDataObject): number | undefined {
+	const status = taskStatus(task);
+	if (status === 'queued' || status === 'running') return undefined;
+	const cost = task.chargedcost ?? (status === 'completed' ? task.totalcost : 0);
+	return cost === undefined || cost === null ? undefined : Number(cost);
+}
+
 /** A task as the node outputs it, in at most ten fields: the file links and the text reply first. */
 export function taskOutput(task: IDataObject): IDataObject {
 	const outputs = (task.outputs as IDataObject[] | undefined) ?? [];
@@ -420,7 +433,8 @@ export function taskOutput(task: IDataObject): IDataObject {
 	};
 	const text = replyText(outputs[0]?.content);
 	if (text !== undefined) output.text = text;
-	if (task.totalcost !== undefined && task.totalcost !== null) output.costUsd = Number(task.totalcost);
+	const costUsd = taskCostUsd(task);
+	if (costUsd !== undefined) output.costUsd = costUsd;
 	if (task.elapsedseconds !== undefined && task.elapsedseconds !== null) output.elapsedSeconds = Number(task.elapsedseconds);
 	return output;
 }
@@ -430,8 +444,9 @@ export async function getTask(
 	this: IExecuteFunctions,
 	reference: { taskid?: string; tasktoken?: string },
 	itemIndex: number,
+	timeout?: number,
 ): Promise<IDataObject> {
-	const response = await wiroRequest.call(this, '/Task/Detail', reference as IDataObject, itemIndex);
+	const response = await wiroRequest.call(this, '/Task/Detail', reference as IDataObject, itemIndex, timeout);
 	const task = ((response.tasklist as IDataObject[] | undefined) ?? [])[0];
 	if (!task) {
 		throw new NodeOperationError(this.getNode(), 'No task was found for this ID', {
@@ -467,4 +482,32 @@ export async function waitForTask(
 		if (elapsed >= maxWaitMs) return task;
 		await sleep(Math.min(nextPollDelayMs(elapsed), Math.max(1_000, maxWaitMs - elapsed)));
 	}
+}
+
+const CHARGE_READS = 5;
+const CHARGE_READ_DELAY_MS = 1_000;
+const CHARGE_READ_TIMEOUT_MS = 3_000;
+
+/**
+ * The task with what the wallet paid. Wiro writes the charge a moment after a run ends, so a completed
+ * task whose charge is still null is read again. A read that fails never costs the result: the task comes
+ * back as it was, and its list price is what the node can show.
+ */
+export async function withCharge(
+	this: IExecuteFunctions,
+	task: IDataObject,
+	reference: { taskid?: string; tasktoken?: string },
+	itemIndex: number,
+): Promise<IDataObject> {
+	if (taskStatus(task) !== 'completed' || task.chargedcost !== null) return task;
+	for (let read = 0; read < CHARGE_READS; read++) {
+		await sleep(CHARGE_READ_DELAY_MS);
+		try {
+			const { chargedcost } = await getTask.call(this, reference, itemIndex, CHARGE_READ_TIMEOUT_MS);
+			if (chargedcost !== undefined && chargedcost !== null) return { ...task, chargedcost };
+		} catch {
+			// The next read may work; the result is already here.
+		}
+	}
+	return task;
 }

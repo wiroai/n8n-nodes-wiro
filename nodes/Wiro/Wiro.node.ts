@@ -22,6 +22,7 @@ import {
 	toMapperFields,
 	waitForTask,
 	wiroRequest,
+	withCharge,
 } from './GenericFunctions';
 
 export class Wiro implements INodeType {
@@ -404,7 +405,8 @@ export class Wiro implements INodeType {
 					const maxWaitMs = (this.getNodeParameter('maxWaitMinutes', i, 20) as number) * 60_000;
 					const task = await waitForTask.call(this, { tasktoken: taskToken }, maxWaitMs, i);
 					assertTaskDidNotFail.call(this, task, i);
-					returnData.push({ json: taskOutput(task), pairedItem: { item: i } });
+					const charged = await withCharge.call(this, task, { tasktoken: taskToken }, i);
+					returnData.push({ json: taskOutput(charged), pairedItem: { item: i } });
 					continue;
 				}
 
@@ -426,7 +428,8 @@ export class Wiro implements INodeType {
 								)
 							: await getTask.call(this, { taskid: taskId }, i);
 					if (operation === 'wait') assertTaskDidNotFail.call(this, task, i);
-					returnData.push({ json: taskOutput(task), pairedItem: { item: i } });
+					const charged = await withCharge.call(this, task, { taskid: taskId }, i);
+					returnData.push({ json: taskOutput(charged), pairedItem: { item: i } });
 					continue;
 				}
 

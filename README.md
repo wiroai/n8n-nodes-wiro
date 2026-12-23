@@ -113,7 +113,7 @@ Both take a **Task ID**, the `taskId` field of a Wiro AI node's output.
 | `url` | The first output file |
 | `urls` | Every output file |
 | `text` | The reply of a text model |
-| `costUsd` | What the task cost, in US dollars |
+| `costUsd` | What the wallet paid for the task, in US dollars, with any discount taken off. `0` for a free, failed or cancelled task. If the charge is not known a few seconds after the task completes, this is the model's list price. Left out while the task is queued or running |
 | `elapsedSeconds` | How long the task ran |
 
 A task that fails or is cancelled stops the node with an error. To handle it in its own branch, set the node's **On Error** setting to **Continue (using error output)**.
