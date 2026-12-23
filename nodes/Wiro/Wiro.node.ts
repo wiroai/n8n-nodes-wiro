@@ -14,7 +14,7 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workf
 import {
 	buildRunBody,
 	englishText,
-	getModelParameters,
+	getModel,
 	getTask,
 	splitModel,
 	taskOutput,
@@ -22,6 +22,7 @@ import {
 	toMapperFields,
 	waitForTask,
 	wiroRequest,
+	withCharge,
 } from './GenericFunctions';
 
 export class Wiro implements INodeType {
@@ -91,7 +92,8 @@ export class Wiro implements INodeType {
 					show: {
 						authentication: ['oAuth2'],
 					},
-					showOnDeployment: 'hosted',
+					// Not showOnDeployment: with it, n8n before 2.32.0 starts no run of this node.
+					hideOnCloud: true,
 				},
 			},
 			{
@@ -354,7 +356,7 @@ export class Wiro implements INodeType {
 			async getModelInputs(this: ILoadOptionsFunctions): Promise<ResourceMapperFields> {
 				const model = this.getNodeParameter('model', '', { extractValue: true }) as string;
 				if (!model) return { fields: [] };
-				const parameters = await getModelParameters.call(this, model);
+				const { parameters } = await getModel.call(this, model);
 				return {
 					fields: toMapperFields(parameters),
 					emptyFieldsNotice: 'This model takes no inputs',
@@ -366,8 +368,8 @@ export class Wiro implements INodeType {
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
-		// The same model's inputs are read once per execution, not once per item.
-		const parametersByModel = new Map<string, Awaited<ReturnType<typeof getModelParameters>>>();
+		// The same model is read once per execution, not once per item.
+		const models = new Map<string, Awaited<ReturnType<typeof getModel>>>();
 
 		for (let i = 0; i < items.length; i++) {
 			try {
@@ -377,13 +379,13 @@ export class Wiro implements INodeType {
 				if (resource === 'model' && operation === 'run') {
 					const model = (this.getNodeParameter('model', i, '', { extractValue: true }) as string).trim();
 					const [owner, project] = splitModel.call(this, model, i);
-					let parameters = parametersByModel.get(model);
-					if (!parameters) {
-						parameters = await getModelParameters.call(this, model, i);
-						parametersByModel.set(model, parameters);
+					let tool = models.get(model);
+					if (!tool) {
+						tool = await getModel.call(this, model, i);
+						models.set(model, tool);
 					}
 					const values = (this.getNodeParameter('inputs.value', i, {}) as IDataObject | null) ?? {};
-					const run = await wiroRequest.call(this, `/Run/${owner}/${project}`, buildRunBody(parameters, values), i);
+					const run = await wiroRequest.call(this, `/Run/${owner}/${project}`, buildRunBody(tool.parameters, values), i);
 					const taskToken = typeof run.socketaccesstoken === 'string' ? run.socketaccesstoken : '';
 					if (!run.taskid || !taskToken) {
 						throw new NodeApiError(this.getNode(), run as JsonObject, {
@@ -404,7 +406,8 @@ export class Wiro implements INodeType {
 					const maxWaitMs = (this.getNodeParameter('maxWaitMinutes', i, 20) as number) * 60_000;
 					const task = await waitForTask.call(this, { tasktoken: taskToken }, maxWaitMs, i);
 					assertTaskDidNotFail.call(this, task, i);
-					returnData.push({ json: taskOutput(task), pairedItem: { item: i } });
+					const charged = await withCharge.call(this, task, { tasktoken: taskToken }, i, tool.discounted);
+					returnData.push({ json: taskOutput(charged), pairedItem: { item: i } });
 					continue;
 				}
 
@@ -426,7 +429,8 @@ export class Wiro implements INodeType {
 								)
 							: await getTask.call(this, { taskid: taskId }, i);
 					if (operation === 'wait') assertTaskDidNotFail.call(this, task, i);
-					returnData.push({ json: taskOutput(task), pairedItem: { item: i } });
+					const charged = await withCharge.call(this, task, { taskid: taskId }, i);
+					returnData.push({ json: taskOutput(charged), pairedItem: { item: i } });
 					continue;
 				}
 

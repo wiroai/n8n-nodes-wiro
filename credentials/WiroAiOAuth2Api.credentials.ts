@@ -74,7 +74,7 @@ export class WiroAiOAuth2Api implements ICredentialType {
 			type: 'notice',
 			default: '',
 			displayOptions: {
-				showOnDeployment: 'hosted',
+				hideOnCloud: true,
 			},
 		},
 	];

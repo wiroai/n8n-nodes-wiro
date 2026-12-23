@@ -74,7 +74,7 @@ Output fields:
 | `url` | The first output file |
 | `urls` | Every output file |
 | `text` | The reply of a text model |
-| `costUsd` | What the task cost, in US dollars |
+| `costUsd` | What the wallet paid for the task, in US dollars, with any discount taken off. `0` for a free, failed or cancelled task. If the charge is not known a few seconds after the task completes, this is the model's list price. Left out while the task is queued or running |
 | `elapsedSeconds` | How long the task ran |
 
 Run a new model once and look at its output before you map fields downstream.
@@ -121,7 +121,7 @@ The keys of `inputs.value` are the model's input IDs, the `id` of each parameter
 ## Money rules
 
 - Each run is billed to the wallet of the project's workspace, including test runs in the editor.
-- Before you run a Wiro AI node, or turn on a workflow that runs one, tell the user the model, the settings and the expected cost per run (https://wiro.ai/product/pricing). The `costUsd` field shows what a finished task cost.
+- Before you run a Wiro AI node, or turn on a workflow that runs one, tell the user the model, the settings and the expected cost per run (https://wiro.ai/product/pricing). The `costUsd` field shows what the wallet paid for a finished task, after any discount.
 - Count the runs a workflow can make. Loop Over Items, a sub-workflow run once per item, an AI Agent calling the node as a tool, a Schedule Trigger and a public Webhook or form all add paid runs. Say how many and what they cost, cap the list (for example with a Limit node), and ask before large batches.
 - While building, pin the node's output after one good run, so later test runs reuse it instead of starting new tasks.
 - After an error, a timeout or a stopped execution, never run the same paid step again on your own: the task may still be running, and a second run bills a second job. Look the task up by its `taskId` with Task > Get first.
